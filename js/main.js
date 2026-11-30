@@ -23,21 +23,16 @@ function closeMenu() { overlay.classList.remove('open'); overlay.setAttribute('a
 document.getElementById('menuBtn').addEventListener('click', () => { overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false'); });
 document.getElementById('menuClose').addEventListener('click', closeMenu);
 
-/* ---------- hero: build layered words (own implementation) ---------- */
-document.querySelectorAll('.hero-title .word').forEach(wordEl => {
-  const text = wordEl.dataset.word;
-  for (let i = 6; i >= 1; i--) {
+/* ---------- hero: build repeating word rows (own implementation) ---------- */
+document.querySelectorAll('.hero-title .row').forEach(rowEl => {
+  const text = rowEl.dataset.word;
+  for (let i = 0; i < 5; i++) {
     const s = document.createElement('span');
-    s.className = 'layer echo';
+    s.className = 'copy ' + (i === 2 ? 'fill' : 'outline');
     s.textContent = text;
-    s.setAttribute('aria-hidden', 'true');
-    s.style.marginLeft = (i * 0.02) + 'em';
-    wordEl.appendChild(s);
+    if (i !== 2) s.setAttribute('aria-hidden', 'true');
+    rowEl.appendChild(s);
   }
-  const main = document.createElement('span');
-  main.className = 'layer main';
-  main.textContent = text;
-  wordEl.appendChild(main);
 });
 /* label: split into chars */
 const label = document.getElementById('heroLabel');
@@ -48,26 +43,28 @@ const path = document.getElementById('heroPath');
 const pathLen = path.getTotalLength();
 gsap.set(path, { strokeDasharray: pathLen, strokeDashoffset: pathLen });
 const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
-document.querySelectorAll('.hero-title .word').forEach((w, wi) => {
-  const layers = w.querySelectorAll('.layer');
-  gsap.set(layers, { x: wi % 2 ? '110%' : '-110%', opacity: 0 });
-  intro.to(layers, { x: 0, opacity: 1, duration: 1.15, ease: 'power4.out', stagger: 0.045 }, 0.25 + wi * 0.16);
+document.querySelectorAll('.hero-title .row').forEach((row, ri) => {
+  const dir = ri % 2 ? 1 : -1;
+  gsap.set(row.querySelectorAll('.outline'), { x: i => (i < 2 ? -1 : 1) * 320 * dir, opacity: 0 });
+  gsap.set(row.querySelector('.fill'), { yPercent: 60, opacity: 0 });
+  intro.to(row.querySelector('.fill'), { yPercent: 0, opacity: 1, duration: 0.9, ease: 'power4.out' }, 0.2 + ri * 0.14)
+       .to(row.querySelectorAll('.outline'), { x: 0, opacity: 1, duration: 1.1, ease: 'power4.out', stagger: 0.06 }, 0.3 + ri * 0.14);
 });
 intro.from('.hero-label .ch', { yPercent: 120, opacity: 0, duration: 0.6, stagger: 0.028, ease: 'back.out(2)' }, 0.1)
      .to(path, { strokeDashoffset: 0, duration: 2.4, ease: 'power2.inOut' }, 0.2)
-     .to('.float', { opacity: 1, scale: 1, duration: 1.1, ease: 'elastic.out(1, 0.55)', stagger: 0.09,
-        startAt: { scale: 0.4 } }, 0.9)
-     .from('.hero .ticket-btn', { y: 60, opacity: 0, duration: 0.7, ease: 'back.out(1.8)' }, 1.3);
+     .to('.float', { opacity: 1, scale: 1, duration: 1.1, ease: 'elastic.out(1, 0.55)', stagger: 0.12,
+        startAt: { scale: 0.4 } }, 1.0)
+     .from('.hero .ticket-btn', { y: 60, opacity: 0, duration: 0.7, ease: 'back.out(1.8)' }, 1.4);
 
-/* hero scroll-away scrub: words part sideways, button leaves */
-gsap.timeline({
+/* hero scroll-away scrub: rows drift sideways in alternating directions */
+const scrubTl = gsap.timeline({
   scrollTrigger: { trigger: '.hero', start: 'top top', end: '+=80vh', scrub: 0.6 }
-})
-  .to('.hero-title .word:nth-child(1)', { xPercent: -46, ease: 'none' }, 0)
-  .to('.hero-title .word:nth-child(2)', { xPercent: 46, ease: 'none' }, 0)
-  .to('.hero-title .word:nth-child(3)', { xPercent: -46, ease: 'none' }, 0)
-  .to('.hero .ticket-btn', { xPercent: 60, opacity: 0, ease: 'none' }, 0)
-  .to('.hero-label', { yPercent: -60, opacity: 0, ease: 'none' }, 0);
+});
+document.querySelectorAll('.hero-title .row').forEach((row, ri) => {
+  scrubTl.to(row, { xPercent: ri % 2 ? 6 : -6, ease: 'none' }, 0);
+});
+scrubTl.to('.hero .ticket-btn', { yPercent: 40, opacity: 0, ease: 'none' }, 0)
+       .to('.hero-label', { yPercent: -60, opacity: 0, ease: 'none' }, 0);
 
 /* gentle float loop + parallax */
 document.querySelectorAll('.float').forEach((el, i) => {
@@ -75,7 +72,9 @@ document.querySelectorAll('.float').forEach((el, i) => {
   gsap.to(el, { yPercent: -parseFloat(el.dataset.speed) * 2.2, ease: 'none',
     scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.5 } });
 });
-gsap.to('.local-circle img', { yPercent: -12, ease: 'none',
+gsap.to('.disc .e2', { y: -26, ease: 'none',
+  scrollTrigger: { trigger: '.local', start: 'top bottom', end: 'bottom top', scrub: 0.5 } });
+gsap.to('.disc .e3', { y: -18, ease: 'none',
   scrollTrigger: { trigger: '.local', start: 'top bottom', end: 'bottom top', scrub: 0.5 } });
 gsap.fromTo('#conceptImg', { scale: 1.18 }, { scale: 1, ease: 'none',
   scrollTrigger: { trigger: '.concept', start: 'top bottom', end: 'center center', scrub: 0.5 } });
@@ -131,9 +130,8 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 /* ---------- order box ---------- */
 const box = [];
 const orderBar = document.getElementById('orderBar'), orderText = document.getElementById('orderText'),
-      orderSend = document.getElementById('orderSend'), bagCount = document.getElementById('bagCount');
+      orderSend = document.getElementById('orderSend');
 function renderBox() {
-  bagCount.textContent = box.length;
   orderText.textContent = box.length ? `Your box: ${box.length} item${box.length > 1 ? 's' : ''}` : 'Your box is empty';
   orderSend.href = 'https://wa.me/919163532292?text=' + encodeURIComponent("Hi Bakebrewz! I'd like to order: " + box.join(', '));
   orderBar.classList.toggle('show', box.length > 0);
